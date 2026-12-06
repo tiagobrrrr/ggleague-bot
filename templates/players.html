@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Players{% endblock %}
+{% block content %}
+<h1>Players <span class="mut">({{ rows|length }})</span></h1>
+<form class="f" method="get">
+  <input name="q" value="{{ q }}" placeholder="Buscar player">
+  <select name="order">
+    {% for k, label in [('jogos','Mais jogos'),('aproveitamento','Aproveitamento'),('saldo','Saldo de gols'),('media_total','Média de gols'),('nome','Nome')] %}
+    <option value="{{ k }}" {{ 'selected' if order==k }}>{{ label }}</option>{% endfor %}
+  </select>
+  <input name="min" type="number" min="0" value="{{ min_games }}" style="width:110px" placeholder="Mín. jogos">
+  <button>Filtrar</button>
+</form>
+<div class="tw"><table>
+<tr><th>Player</th><th class="c">Jogos</th><th class="c">V</th><th class="c">E</th><th class="c">D</th><th class="c">GP</th><th class="c">GC</th><th class="c">Saldo</th><th class="c">Média gols</th><th class="c">Aproveit.</th></tr>
+{% for r in rows %}<tr><td><a href="/statistics?player={{ r.player|urlencode }}">{{ r.player }}</a></td><td class="c">{{ r.jogos }}</td>
+<td class="c V">{{ r.v }}</td><td class="c E">{{ r.e }}</td><td class="c D">{{ r.d }}</td><td class="c">{{ r.gf }}</td><td class="c">{{ r.ga }}</td>
+<td class="c">{{ r.saldo }}</td><td class="c">{{ r.media_total }}</td><td class="c">{{ r.aproveitamento }}%</td></tr>
+{% else %}<tr><td colspan="10" class="mut">Nenhum player encontrado.</td></tr>{% endfor %}</table></div>
+{% endblock %}

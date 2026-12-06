@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ggleague{% endblock %} · GG League Bot</title>
+<style>
+  :root{--bg:#0f1420;--card:#171e2e;--line:#263049;--txt:#e6ebf5;--mut:#8b97b3;--acc:#4f8cff;--ok:#2ecc71;--bad:#e74c3c;--eq:#f1c40f}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav{max-width:1150px;margin:auto;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:10px 16px}
+  nav .brand{font-weight:700;color:var(--acc);margin-right:14px;font-size:17px}
+  nav a{color:var(--mut);text-decoration:none;padding:6px 11px;border-radius:7px} nav a:hover,nav a.on{color:var(--txt);background:var(--line)}
+  main{max-width:1150px;margin:auto;padding:20px 16px 60px}
+  h1{font-size:22px;margin:4px 0 16px} h2{font-size:16px;margin:26px 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card .n{font-size:26px;font-weight:700} .card .l{color:var(--mut);font-size:13px}
+  .tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:560px} th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#131a29} tr:last-child td{border-bottom:0}
+  td.c,th.c{text-align:center} .score{font-weight:700;text-align:center}
+  .V{color:var(--ok);font-weight:700}.D{color:var(--bad);font-weight:700}.E{color:var(--eq);font-weight:700}
+  .pill{display:inline-block;min-width:22px;text-align:center;border-radius:5px;padding:1px 6px;font-weight:700;font-size:12px;color:#0f1420}
+  .pill.V{background:var(--ok)}.pill.D{background:var(--bad)}.pill.E{background:var(--eq)}
+  form.f{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  input,select,button,.btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font:inherit}
+  button,.btn{background:var(--acc);border-color:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+  a{color:var(--acc)} .mut{color:var(--mut)} .pager{display:flex;gap:6px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .live{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<header><nav>
+  <span class="brand">⚽ ggleague</span>
+  <a href="/" class="{{ 'on' if request.path=='/' }}">Início</a>
+  <a href="/matches" class="{{ 'on' if request.path=='/matches' }}">Partidas</a>
+  <a href="/scheduled" class="{{ 'on' if request.path=='/scheduled' }}">Agendadas</a>
+  <a href="/players" class="{{ 'on' if request.path=='/players' }}">Players</a>
+  <a href="/statistics" class="{{ 'on' if request.path=='/statistics' }}">Estatísticas</a>
+  <a href="/head-to-head" class="{{ 'on' if request.path=='/head-to-head' }}">Confrontos</a>
+  <a href="/downloads" class="{{ 'on' if request.path=='/downloads' }}">Downloads</a>
+</nav></header>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

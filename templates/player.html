@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import summary_row %}
+{% block title %}Estatísticas{% endblock %}
+{% block content %}
+<h1>Estatísticas do player</h1>
+<form class="f" method="get"><input name="player" value="{{ detail.name if detail else '' }}" placeholder="Nome do player (ex.: BLITZ)"><button>Ver</button></form>
+{% if detail %}
+  {% if detail.total.jogos == 0 %}<p class="mut">Nenhuma partida finalizada para "{{ detail.name }}".</p>
+  {% else %}
+  <h2>{{ detail.name }} — forma recente</h2>
+  <p>{% for r in detail.form %}<span class="pill {{ r }}">{{ r }}</span> {% endfor %} <span class="mut">(mais recente à esquerda)</span></p>
+  <div class="tw"><table><tr><th></th><th class="c">Jogos</th><th class="c">V</th><th class="c">E</th><th class="c">D</th><th class="c">GP</th><th class="c">GC</th><th class="c">Saldo</th><th class="c">Média gols</th><th class="c">Aproveit.</th></tr>
+  {{ summary_row('Total', detail.total) }}{{ summary_row('Em casa', detail.home) }}{{ summary_row('Fora', detail.away) }}</table></div>
+
+  {% if detail.official %}
+  <h2>Estatísticas oficiais da plataforma</h2>
+  <div class="grid">
+    {% for key, label, suf in [('matchesPlayed','Jogos',''),('matchesWinPct','Vitórias','%'),('avgExpectedGoals','xG médio',''),('avgPossession','Posse','%'),('avgShots','Chutes/jogo',''),('totalPassAccuracyPct','Precisão de passes','%')] %}
+    {% if detail.official.get(key) is not none %}<div class="card"><div class="n">{{ detail.official[key] }}{{ suf }}</div><div class="l">{{ label }}</div></div>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h2>Últimas partidas</h2>
+  <div class="tw"><table><tr><th>Data (BRT)</th><th>Sala</th><th>Casa</th><th class="c">Placar</th><th>Fora</th></tr>
+  {% for m in detail.matches %}<tr><td>{{ m.start_date|brt }}</td><td>{{ m.stream_name }}</td><td>{{ m.player_a }} <span class="mut">({{ m.team_a }})</span></td>
+  <td class="score">{{ m.score_a }} x {{ m.score_b }}</td><td>{{ m.player_b }} <span class="mut">({{ m.team_b }})</span></td></tr>{% endfor %}</table></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

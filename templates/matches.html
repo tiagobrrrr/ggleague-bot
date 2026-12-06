@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import match_rows, pager %}
+{% block title %}Partidas{% endblock %}
+{% block content %}
+<h1>Partidas finalizadas <span class="mut">({{ total }})</span></h1>
+<form class="f" method="get">
+  <input name="player" value="{{ player }}" placeholder="Buscar player">
+  <select name="room"><option value="">Todas as salas</option>{% for r in rooms %}<option {{ 'selected' if r==room }}>{{ r }}</option>{% endfor %}</select>
+  <button>Filtrar</button>
+</form>
+<div class="tw"><table><tr><th>Data (BRT)</th><th>Sala</th><th>Casa</th><th class="c">Placar</th><th>Fora</th></tr>
+{{ match_rows(rows) }}{% if not rows %}<tr><td colspan="5" class="mut">Nenhuma partida encontrada.</td></tr>{% endif %}</table></div>
+{{ pager(page, pages) }}
+{% endblock %}

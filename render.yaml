@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ggleague
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /api/ping
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: WEBHOOK_KEY
+        sync: false
+      - key: GG_TOURNAMENT
+        value: GG League

@@ -1,0 +1,27 @@
+{% macro match_rows(rows, show_status=False) %}
+{% for m in rows %}
+<tr>
+  <td>{{ m.start_date|brt }}</td><td>{{ m.stream_name or '-' }}</td>
+  <td>{{ m.player_a }} <span class="mut">({{ m.team_a }})</span></td>
+  <td class="score">{% if m.score_a is not none %}{{ m.score_a }} x {{ m.score_b }}{% else %}-{% endif %}</td>
+  <td>{{ m.player_b }} <span class="mut">({{ m.team_b }})</span></td>
+  {% if show_status %}<td>{% if m.status=='live' %}<span class="live">● AO VIVO</span>{% else %}agendada{% endif %}</td>{% endif %}
+</tr>
+{% endfor %}
+{% endmacro %}
+
+{% macro pager(page, pages) %}
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn" href="{{ page_url(page-1) }}">‹ Anterior</a>{% endif %}
+  <span class="mut">Página {{ page }} de {{ pages }}</span>
+  {% if page < pages %}<a class="btn" href="{{ page_url(page+1) }}">Próxima ›</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro summary_row(label, s) %}
+<tr><td>{{ label }}</td><td class="c">{{ s.jogos }}</td><td class="c V">{{ s.v }}</td><td class="c E">{{ s.e }}</td>
+<td class="c D">{{ s.d }}</td><td class="c">{{ s.gf }}</td><td class="c">{{ s.ga }}</td><td class="c">{{ s.saldo }}</td>
+<td class="c">{{ s.media_total }}</td><td class="c">{{ s.aproveitamento }}%</td></tr>
+{% endmacro %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "_macros.html" import match_rows %}
+{% block title %}Agendadas{% endblock %}
+{% block content %}
+<h1>Ao vivo e agendadas</h1>
+<div class="tw"><table><tr><th>Início (BRT)</th><th>Sala</th><th>Casa</th><th class="c">Placar</th><th>Fora</th><th>Situação</th></tr>
+{{ match_rows(live, True) }}{{ match_rows(upcoming, True) }}
+{% if not live and not upcoming %}<tr><td colspan="6" class="mut">Nenhuma partida ao vivo ou agendada no momento.</td></tr>{% endif %}</table></div>
+{% endblock %}
