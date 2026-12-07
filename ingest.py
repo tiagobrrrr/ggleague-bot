@@ -1,7 +1,9 @@
 """Normaliza o JSON do GG League e grava no banco (equivalente ao web_scraper do gtleagues-bot)."""
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import func, select
 
 from models import Match, PlayerOfficialStats, utcnow
 
@@ -55,7 +57,10 @@ def normalize_match(raw, source):
         return None
 
     raw_status = str(raw.get("matchStatus") or raw.get("status") or "").strip().lower()
-    status = STATUS_MAP.get(raw_status) or DEFAULT_BY_SOURCE.get(source, "scheduled")
+    status = STATUS_MAP.get(raw_status) or DEFAULT_BY_SOURCE.get(source)
+    if status is None:  # origem "auto" (upload): decide pelo placar
+        has_score = to_int(raw.get("teamAScore")) is not None and to_int(raw.get("teamBScore")) is not None
+        status = "finished" if has_score else "scheduled"
 
     return {
         "external_id": clean(raw["externalId"], 32),
@@ -75,13 +80,18 @@ def normalize_match(raw, source):
 
 def upsert_matches(session, items, source):
     """Insere ou atualiza partidas. Nunca rebaixa o status (finished > live > scheduled)."""
-    normalized = {}
+    normalized, valid = {}, 0
     for raw in items or []:
         n = normalize_match(raw, source)
-        if n:
-            normalized[n["external_id"]] = n  # duplicados no mesmo envio: vale o ultimo
+        if not n:
+            continue
+        valid += 1
+        prev = normalized.get(n["external_id"])
+        if prev is None or RANK[n["status"]] >= RANK[prev["status"]]:
+            normalized[n["external_id"]] = n  # repetidas no mesmo envio: vale a mais avancada (e a ultima)
 
-    result = {"new": 0, "updated": 0, "ignored": 0, "skipped": len(items or []) - len(normalized)}
+    result = {"new": 0, "updated": 0, "ignored": 0, "skipped": len(items or []) - valid,
+              "dup_in_batch": valid - len(normalized)}
     ids = list(normalized)
     existing = {}
     for i in range(0, len(ids), 500):
@@ -132,3 +142,70 @@ def upsert_participants(session, items):
         row.updated_at = utcnow()
         count += 1
     return {"players": count}
+
+
+# ------------------------------------------------------------------ upload manual
+def extract_json_documents(text):
+    """Le um texto com um ou mais JSONs (listas ou objetos), mesmo separados por linhas de '#' ou texto solto."""
+    text = (text or "").lstrip("\ufeff")
+    decoder = json.JSONDecoder()
+    docs, i, n = [], 0, len(text)
+    while i < n:
+        starts = [p for p in (text.find("[", i), text.find("{", i)) if p != -1]
+        if not starts:
+            break
+        pos = min(starts)
+        try:
+            obj, end = decoder.raw_decode(text, pos)
+            docs.append(obj)
+            i = end
+        except ValueError:
+            i = pos + 1
+    return docs
+
+
+def split_items(docs):
+    """Separa partidas (tem externalId) de estatisticas de jogadores (tem participantId)."""
+    matches, participants = [], []
+
+    def visit(obj):
+        if isinstance(obj, list):
+            for x in obj:
+                visit(x)
+        elif isinstance(obj, dict):
+            if obj.get("externalId"):
+                matches.append(obj)
+            elif obj.get("participantId") is not None and obj.get("participantName"):
+                participants.append(obj)
+            else:
+                for v in obj.values():
+                    if isinstance(v, (list, dict)):
+                        visit(v)
+
+    for d in docs:
+        visit(d)
+    return matches, participants
+
+
+def ingest_texts(session, texts):
+    """Processa o conteudo de arquivos enviados: grava, descarta repetidas e avisa sobre lacunas."""
+    docs = []
+    for t in texts:
+        docs += extract_json_documents(t)
+    matches, participants = split_items(docs)
+    report = {"json_blocks": len(docs), "matches_found": len(matches), "participants_found": len(participants),
+              "matches": None, "participants": None, "gap": None}
+    if matches:
+        norm = [normalize_match(m, "auto") for m in matches]
+        starts = [n["start_date"] for n in norm if n and n["status"] == "finished" and not n["is_cancelled"]]
+        first = min(starts) if starts else None
+        last_before = session.execute(
+            select(func.max(Match.start_date)).where(Match.status == "finished", Match.is_cancelled.is_(False))
+        ).scalar()
+        report["matches"] = upsert_matches(session, matches, "auto")
+        if last_before and first and first > last_before + timedelta(minutes=20):
+            report["gap"] = {"from": last_before, "to": first,
+                             "hours": round((first - last_before).total_seconds() / 3600, 1)}
+    if participants:
+        report["participants"] = upsert_participants(session, participants)
+    return report

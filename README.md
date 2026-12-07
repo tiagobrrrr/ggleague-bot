@@ -6,11 +6,11 @@ um dashboard com planilhas Excel. Mesma ideia do `gtleagues-bot`.
 ## Como funciona
 
 ```
-GitHub Actions (cron 10 min)  ->  gg_coletor.py  ->  POST /webhook/ingest  ->  Render (Flask)  ->  CockroachDB
+PC com Windows (a cada 5 min)  ->  gg_coletor.py  ->  POST /webhook/ingest  ->  Render (Flask)  ->  CockroachDB
         busca na API do GG League                      (header X-Webhook-Key)       dashboard + Excel
 ```
 
-O coletor roda no GitHub Actions para o servidor nunca falar direto com a API (evita bloqueio por IP de datacenter).
+O coletor roda no **PC** (Agendador de Tarefas): a Cloudflare da API devolve 403 para IPs de datacenter (GitHub Actions, Render).
 Fontes (`api-h2h.cdn-hudstats.com/v1`):
 
 | Endpoint | Uso |
@@ -66,3 +66,12 @@ SERVER_URL=http://localhost:5000 WEBHOOK_KEY=teste python gg_coletor.py
 ```
 
 `probe_ggleague.py` testa os endpoints do GG League (`python probe_ggleague.py`, ou `watch` para acompanhar o `/live`).
+
+## Envio manual (/upload)
+
+Em vez de coletar sozinho, o bot aceita arquivos JSON das APIs na pagina `/upload` (protegida pela `WEBHOOK_KEY`).
+Ele identifica finalizadas, ao vivo, agendadas e estatisticas, grava o que e novo, descarta as repetidas
+(chave = `externalId`; o status so avanca) e avisa se houver **lacuna** entre o ultimo jogo do banco e o envio.
+
+`python baixar_apis.py` baixa as 4 APIs para a pasta `coletas/`, prontas para o upload.
+**A API de finalizadas guarda so ~1 hora (15 partidas): envie pelo menos a cada 50 minutos.**

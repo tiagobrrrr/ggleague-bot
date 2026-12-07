@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<h1>Enviar dados da API</h1>
+<p class="mut">Envie os arquivos JSON que você baixou das APIs do GG League (finalizadas, ao vivo, agendadas e estatísticas).
+O bot identifica cada tipo sozinho, guarda o que é novo e descarta o que já existe.</p>
+
+{% if error %}<div class="card" style="border-color:var(--bad);margin-bottom:14px">⚠ {{ error }}</div>{% endif %}
+
+{% if report %}
+<div class="card" style="margin-bottom:16px">
+  {% if report.json_blocks == 0 %}
+    <b>Nenhum JSON válido encontrado.</b> Confira se o arquivo é a resposta da API (começa com <code>[</code> ou <code>{</code>).
+  {% else %}
+    <b>Envio processado.</b> <span class="mut">{{ report.json_blocks }} bloco(s) JSON lido(s).</span>
+  {% endif %}
+</div>
+
+{% if report.matches %}
+<h2>Partidas ({{ report.matches_found }} no envio)</h2>
+<div class="grid">
+  <div class="card"><div class="n V">{{ report.matches.new }}</div><div class="l">novas gravadas</div></div>
+  <div class="card"><div class="n E">{{ report.matches.updated }}</div><div class="l">atualizadas (ex.: agendada → finalizada)</div></div>
+  <div class="card"><div class="n">{{ report.matches.ignored + report.matches.dup_in_batch }}</div><div class="l">repetidas descartadas</div></div>
+  <div class="card"><div class="n">{{ report.matches.skipped }}</div><div class="l">ignoradas (outro torneio ou inválidas)</div></div>
+</div>
+{% endif %}
+
+{% if report.participants %}
+<h2>Estatísticas oficiais</h2>
+<div class="card"><b>{{ report.participants.players }}</b> jogadores atualizados.</div>
+{% endif %}
+
+{% if report.gap %}
+<div class="card" style="border-color:var(--eq);margin-top:16px">
+  ⚠ <b>Lacuna de {{ report.gap.hours }} h</b> no histórico: a última partida finalizada que já estava no banco é de
+  {{ report.gap.from|brt }} e este envio começa em {{ report.gap.to|brt }} (horário de Brasília).
+  A API devolve só as últimas ~15 partidas (cerca de 1 hora), então os jogos desse intervalo não foram coletados.
+  Para não perder partidas, envie pelo menos a cada 50 minutos.
+</div>
+{% endif %}
+{% endif %}
+
+<h2>Novo envio</h2>
+<form method="post" enctype="multipart/form-data" class="card">
+  <p><label>Arquivos (.json ou .txt, vários de uma vez)<br>
+    <input type="file" name="files" multiple accept=".json,.txt,application/json,text/plain"></label></p>
+  <p><label>Ou cole o JSON aqui<br>
+    <textarea name="texto" rows="6" style="width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder='[ {"externalId": "FI...", ... } ]'></textarea></label></p>
+  <p><label>Chave de envio (a mesma WEBHOOK_KEY)<br>
+    <input type="password" name="key" autocomplete="off" style="min-width:260px"></label></p>
+  <button>Enviar</button>
+</form>
+<p class="mut" style="margin-top:14px">Depois do envio, baixe as planilhas em <a href="/downloads">Downloads</a>.</p>
+{% endblock %}

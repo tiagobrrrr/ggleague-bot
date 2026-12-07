@@ -4,3 +4,6 @@ __pycache__/
 .env
 amostra_*.json
 .venv/
+coletor_local.bat
+coletor.log
+coletas/

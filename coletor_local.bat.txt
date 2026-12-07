@@ -1,0 +1,5 @@
+@echo off
+cd /d "%USERPROFILE%\Documents\ggleague-bot"
+set SERVER_URL=https://ggleague-bot.onrender.com
+set WEBHOOK_KEY=0kOwff_JcRtKjNi7V3ZaxQVePf0D81x5KfHs77rWCWY
+"%LOCALAPPDATA%\Programs\Python\Python311\python.exe" gg_coletor.py >> coletor.log 2>&1

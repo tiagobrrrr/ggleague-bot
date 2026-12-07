@@ -10,11 +10,11 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 
 import data_analyzer as da
 import excel_exporter as xl
-from ingest import upsert_matches, upsert_participants
+from ingest import ingest_texts, upsert_matches, upsert_participants
 from models import init_db, session_scope
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 BRT = ZoneInfo("America/Sao_Paulo")
 PER_PAGE = 50
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -142,6 +142,35 @@ def download_stats():
     with session_scope() as s:
         buf = xl.build_stats_workbook(s)
     return send_file(buf, mimetype=XLSX, as_attachment=True, download_name="ggleague_estatisticas.xlsx")
+
+
+# ------------------------------------------------------------------- upload
+def _decode(raw):
+    for enc in ("utf-8-sig", "latin-1"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return ""
+
+
+@app.route("/upload", methods=["GET", "POST"])
+def upload():
+    if request.method == "GET":
+        return render_template("upload.html", report=None, error=None)
+    expected = os.environ.get("WEBHOOK_KEY", "")
+    given = request.form.get("key", "")
+    if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
+        return render_template("upload.html", report=None, error="Chave incorreta."), 401
+    texts = [_decode(f.read()) for f in request.files.getlist("files") if f and f.filename]
+    pasted = request.form.get("texto", "").strip()
+    if pasted:
+        texts.append(pasted)
+    if not texts:
+        return render_template("upload.html", report=None, error="Envie ao menos um arquivo ou cole o JSON."), 400
+    with session_scope() as s:
+        report = ingest_texts(s, texts)
+    return render_template("upload.html", report=report, error=None)
 
 
 # ---------------------------------------------------------------------- API
