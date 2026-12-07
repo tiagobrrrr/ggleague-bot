@@ -1,5 +1,6 @@
 """
-Coletor do ggleague - roda no GitHub Actions (cron) e envia os dados ao servidor.
+Coletor do ggleague - roda no PC (Agendador de Tarefas do Windows) e envia os dados ao servidor.
+Obs.: a API bloqueia (403) IPs de datacenter como o do GitHub Actions; de casa funciona.
 
 Fluxo:
   1. acorda o servidor (Render free dorme) e pergunta quais partidas finalizadas ele ja tem;
@@ -13,7 +14,7 @@ Variaveis de ambiente:
   GG_API_BASE     padrao https://api-h2h.cdn-hudstats.com/v1
   GG_GAME         padrao fifa
   GG_PAST_LIMIT   opcional: tenta pedir mais partidas finalizadas (?limit=N)
-  GG_STATS_LIMIT  padrao 50 (cai para 15 se a API recusar)
+  GG_STATS_LIMIT  padrao e maximo 15 (a API recusa valores maiores)
   GG_FORCE_STATS  1 para enviar as estatisticas oficiais em toda execucao
 """
 import os
@@ -28,7 +29,7 @@ WEBHOOK_KEY = os.environ.get("WEBHOOK_KEY") or ""
 API_BASE = (os.environ.get("GG_API_BASE") or "https://api-h2h.cdn-hudstats.com/v1").rstrip("/")
 GAME = os.environ.get("GG_GAME") or "fifa"
 PAST_LIMIT = os.environ.get("GG_PAST_LIMIT") or ""
-STATS_LIMIT = int(os.environ.get("GG_STATS_LIMIT") or 50)
+STATS_LIMIT = min(int(os.environ.get("GG_STATS_LIMIT") or 15), 15)  # a API recusa limit > 15
 FORCE_STATS = (os.environ.get("GG_FORCE_STATS") or "").lower() in ("1", "true", "yes")
 BATCH = 50
 
@@ -46,7 +47,10 @@ HEADERS = {
 
 def log(level, msg):
     """level: notice | warning | error (viram anotacoes no painel do GitHub Actions)."""
-    print(f"::{level}::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"[{level}] {msg}", flush=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::{level}::{msg}", flush=True)
+    else:
+        print(f"{datetime.now().strftime('%d/%m %H:%M:%S')} [{level}] {msg}", flush=True)
 
 
 def items_of(data):
@@ -71,6 +75,9 @@ def api_get(path, params=None, tries=3):
                 return items_of(r.json()), code
             if code in (403, 429):
                 log("warning", f"{path}: HTTP {code} (possivel bloqueio)")
+            elif 400 <= code < 500:
+                log("warning", f"{path}: HTTP {code}: {r.text[:150]}")
+                break  # erro do pedido, repetir nao adianta
         except (requests.RequestException, ValueError) as e:
             log("warning", f"{path}: {type(e).__name__}: {e}")
         time.sleep(2 * attempt)
@@ -163,8 +170,6 @@ def main():
 
     if FORCE_STATS or datetime.now(timezone.utc).minute < 15:
         stats, _ = api_get(f"participant/{GAME}", {"limit": STATS_LIMIT})
-        if stats is None and STATS_LIMIT != 15:
-            stats, _ = api_get(f"participant/{GAME}", {"limit": 15})
         if stats:
             post("participants", stats)
             log("notice", f"estatisticas oficiais: {len(stats)} jogadores")
