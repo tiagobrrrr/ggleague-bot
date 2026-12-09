@@ -2,15 +2,19 @@
 {% block title %}Downloads{% endblock %}
 {% block content %}
 <h1>Downloads (Excel)</h1>
-<p class="mut">{{ total }} partidas finalizadas. Cada arquivo tem no máximo {{ page_size }} partidas.</p>
+<div class="grid">
+  <div class="card"><div class="n V">{{ counts.matches }}</div><div class="l">partidas coletadas</div></div>
+  <div class="card"><div class="n">{{ counts.players }}</div><div class="l">players</div></div>
+  <div class="card"><div class="n">{{ counts.pairs }}</div><div class="l">confrontos (casa × visitante)</div></div>
+</div>
 
-<h2>Confrontos por player</h2>
-<p class="mut">Abas "Resumo Players", "Resumo Confrontos" e uma aba por player da casa (verde = vitória, vermelho = derrota, amarelo = empate).</p>
-<p>{% for p in range(1, h2h_pages + 1) %}<a class="btn" href="/download/excel/h2h?page={{ p }}">Parte {{ p }}/{{ h2h_pages }}</a> {% endfor %}</p>
+<h2>⬇ Baixar partidas ({{ page_size }} por arquivo)</h2>
+<p>{% for f in match_files %}<a class="btn" href="/download/excel/matches?page={{ f.page }}">Pág {{ f.page }} ({{ f.first }}–{{ f.last }})</a> {% endfor %}</p>
 
-<h2>Lista de partidas</h2>
-<p>{% for p in range(1, match_pages + 1) %}<a class="btn" href="/download/excel/matches?page={{ p }}">Parte {{ p }}/{{ match_pages }}</a> {% endfor %}</p>
+<h2>⬇ Baixar todos os confrontos</h2>
+<p class="mut">Abas de resumo + uma aba por player da casa, até {{ page_size }} partidas por arquivo.</p>
+<p>{% for f in h2h_files %}<a class="btn" href="/download/excel/h2h?page={{ f.page }}">Pág {{ f.page }} · {{ f.first }} → {{ f.last }} ({{ f.n_players }} players, {{ f.n_matches }} partidas)</a> {% endfor %}</p>
 
-<h2>Estatísticas dos players</h2>
-<p><a class="btn" href="/download/excel/stats">Baixar estatísticas</a></p>
+<h2>⬇ Dados dos gráficos</h2>
+<p><a class="btn" href="/download/excel/graficos">Baixar dados dos gráficos (mín. 20 jogos)</a></p>
 {% endblock %}

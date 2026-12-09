@@ -163,3 +163,45 @@ def known_finished_ids(session, hours=72):
 
 def match_result(m):
     return result_for_home(m.score_a, m.score_b) if m.score_a is not None and m.score_b is not None else None
+
+
+def confrontos_table(session, a=None, b=None, page=1, per_page=50):
+    """Todos os confrontos (jogador da casa x adversario) com totais. Filtros opcionais por nome."""
+    conds = [finished_filter(), Match.player_a.isnot(None), Match.player_b.isnot(None)]
+    if a:
+        conds.append(func.lower(Match.player_a).like(f"%{a.lower()}%"))
+    if b:
+        conds.append(func.lower(Match.player_b).like(f"%{b.lower()}%"))
+    sub = (
+        select(
+            Match.player_a.label("a"), Match.player_b.label("b"),
+            func.count().label("jogos"),
+            func.sum(case((Match.score_a > Match.score_b, 1), else_=0)).label("v"),
+            func.sum(case((Match.score_a < Match.score_b, 1), else_=0)).label("d"),
+            func.sum(case((Match.score_a == Match.score_b, 1), else_=0)).label("e"),
+            func.sum(Match.score_a).label("gf"), func.sum(Match.score_b).label("ga"),
+        ).where(and_(*conds)).group_by(Match.player_a, Match.player_b)
+    ).subquery()
+    total = session.execute(select(func.count()).select_from(sub)).scalar() or 0
+    rows = session.execute(
+        select(sub).order_by(func.lower(sub.c.a), func.lower(sub.c.b)).offset((page - 1) * per_page).limit(per_page)
+    ).all()
+    out = []
+    for r in rows:
+        m = r._mapping
+        row = {"a": m["a"], "b": m["b"]}
+        row.update({k: int(m[k]) for k in ("jogos", "v", "d", "e", "gf", "ga")})
+        out.append(derive(row))
+    return out, total
+
+
+def totals(session):
+    """Numeros dos cartoes da pagina de downloads."""
+    total = session.execute(select(func.count()).select_from(Match).where(finished_filter())).scalar() or 0
+    players = len(player_names(session, limit=1000000))
+    pairs = session.execute(
+        select(func.count()).select_from(
+            select(Match.player_a, Match.player_b).where(finished_filter()).distinct().subquery()
+        )
+    ).scalar() or 0
+    return {"matches": total, "players": players, "pairs": pairs}

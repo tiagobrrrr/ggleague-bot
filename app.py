@@ -70,13 +70,6 @@ def matches():
                            pages=max(1, math.ceil(total / PER_PAGE)), player=player, room=room, rooms=rooms)
 
 
-@app.route("/scheduled")
-def scheduled():
-    with session_scope() as s:
-        data = da.overview(s)
-    return render_template("scheduled.html", live=data["live"], upcoming=data["upcoming"])
-
-
 @app.route("/players")
 def players():
     search = request.args.get("q", "").strip()
@@ -102,46 +95,51 @@ def statistics():
 
 @app.route("/head-to-head")
 def head_to_head():
-    a, b = request.args.get("a", "").strip(), request.args.get("b", "").strip()
+    a = request.args.get("a", "").strip()
+    b = request.args.get("b", "").strip()
+    page = _page()
     with session_scope() as s:
         names = da.player_names(s)
-        h2h = da.head_to_head(s, a, b) if a and b else None
-    return render_template("h2h.html", h2h=h2h, a=a, b=b, names=names)
+        detail = da.head_to_head(s, a, b) if a and b else None
+        if detail is not None and not detail["matches"]:
+            detail = None
+        rows, total = da.confrontos_table(s, a or None, b or None, page=page, per_page=PER_PAGE)
+        files = xl.h2h_pages_info(s)
+    return render_template("h2h.html", detail=detail, a=a, b=b, names=names, rows=rows, total=total, page=page,
+                           pages=max(1, math.ceil(total / PER_PAGE)), files=files, page_size=xl.PAGE_SIZE)
 
 
 # ---------------------------------------------------------------- downloads
 @app.route("/downloads")
 def downloads():
     with session_scope() as s:
-        from sqlalchemy import func, select
-        from models import Match
-        total = s.execute(select(func.count()).select_from(Match).where(da.finished_filter())).scalar() or 0
-        h2h_pages = xl.h2h_page_count(s)
-    return render_template("downloads.html", match_pages=max(1, math.ceil(total / xl.PAGE_SIZE)),
-                           h2h_pages=h2h_pages, page_size=xl.PAGE_SIZE, total=total)
+        match_files, total = xl.matches_pages_info(s)
+        h2h_files = xl.h2h_pages_info(s)
+        counts = da.totals(s)
+    return render_template("downloads.html", match_files=match_files, h2h_files=h2h_files, counts=counts,
+                           page_size=xl.PAGE_SIZE)
 
 
 @app.route("/download/excel/matches")
 def download_matches():
     with session_scope() as s:
         buf, page, pages = xl.build_matches_workbook(s, _page())
-    return send_file(buf, mimetype=XLSX, as_attachment=True,
-                     download_name=f"ggleague_partidas_{page}_de_{pages}.xlsx")
+    return send_file(buf, mimetype=XLSX, as_attachment=True, download_name=xl.filename("partidas", page, pages))
 
 
 @app.route("/download/excel/h2h")
 def download_h2h():
     with session_scope() as s:
         buf, page, pages = xl.build_h2h_workbook(s, _page())
-    return send_file(buf, mimetype=XLSX, as_attachment=True,
-                     download_name=f"ggleague_confrontos_{page}_de_{pages}.xlsx")
+    return send_file(buf, mimetype=XLSX, as_attachment=True, download_name=xl.filename("confrontos", page, pages))
 
 
+@app.route("/download/excel/graficos")
 @app.route("/download/excel/stats")
-def download_stats():
+def download_graficos():
     with session_scope() as s:
-        buf = xl.build_stats_workbook(s)
-    return send_file(buf, mimetype=XLSX, as_attachment=True, download_name="ggleague_estatisticas.xlsx")
+        buf = xl.build_graficos_workbook(s)
+    return send_file(buf, mimetype=XLSX, as_attachment=True, download_name=xl.filename("graficos"))
 
 
 # ------------------------------------------------------------------- upload

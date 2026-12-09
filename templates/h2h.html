@@ -1,23 +1,38 @@
 {% extends "base.html" %}
-{% from "_macros.html" import summary_row %}
+{% from "_macros.html" import summary_row, pager with context %}
 {% block title %}Confrontos{% endblock %}
 {% block content %}
-<h1>Confronto direto</h1>
+<h1>Confrontos</h1>
 <form class="f" method="get">
-  <input name="a" list="names" value="{{ a }}" placeholder="Player A">
-  <input name="b" list="names" value="{{ b }}" placeholder="Player B">
+  <input name="a" list="names" value="{{ a }}" placeholder="Player da casa">
+  <input name="b" list="names" value="{{ b }}" placeholder="Adversário">
   <datalist id="names">{% for n in names %}<option value="{{ n }}">{% endfor %}</datalist>
-  <button>Comparar</button>
+  <button>Filtrar</button>
+  {% if a or b %}<a class="btn" href="/head-to-head" style="background:var(--card)">Limpar</a>{% endif %}
 </form>
-{% if h2h %}
-  {% if not h2h.matches %}<p class="mut">Nenhum jogo finalizado entre {{ h2h.a }} e {{ h2h.b }}.</p>
-  {% else %}
-  <div class="tw"><table><tr><th></th><th class="c">Jogos</th><th class="c">V</th><th class="c">E</th><th class="c">D</th><th class="c">GP</th><th class="c">GC</th><th class="c">Saldo</th><th class="c">Média gols</th><th class="c">Aproveit.</th></tr>
-  {{ summary_row(h2h.a, h2h.sum_a) }}{{ summary_row(h2h.b, h2h.sum_b) }}{{ summary_row(h2h.a ~ ' (em casa)', h2h.home_a) }}</table></div>
-  <h2>Jogos ({{ h2h.matches|length }})</h2>
-  <div class="tw"><table><tr><th>Data (BRT)</th><th>Sala</th><th>Casa</th><th class="c">Placar</th><th>Fora</th></tr>
-  {% for m in h2h.matches %}<tr><td>{{ m.start_date|brt }}</td><td>{{ m.stream_name }}</td><td>{{ m.player_a }} <span class="mut">({{ m.team_a }})</span></td>
-  <td class="score">{{ m.score_a }} x {{ m.score_b }}</td><td>{{ m.player_b }} <span class="mut">({{ m.team_b }})</span></td></tr>{% endfor %}</table></div>
-  {% endif %}
+
+{% if detail %}
+<h2>{{ detail.a }} × {{ detail.b }} (todos os jogos, casa e fora)</h2>
+<div class="tw"><table><tr><th></th><th class="c">Jogos</th><th class="c">V</th><th class="c">E</th><th class="c">D</th><th class="c">GP</th><th class="c">GC</th><th class="c">Saldo</th><th class="c">Média gols</th><th class="c">Aproveit.</th></tr>
+{{ summary_row(detail.a, detail.sum_a) }}{{ summary_row(detail.b, detail.sum_b) }}{{ summary_row(detail.a ~ ' (em casa)', detail.home_a) }}</table></div>
+<h2>Jogos ({{ detail.matches|length }})</h2>
+<div class="tw"><table><tr><th>Data (BRT)</th><th>Sala</th><th>Casa</th><th class="c">Placar</th><th>Fora</th></tr>
+{% for m in detail.matches %}<tr><td>{{ m.start_date|brt }}</td><td>{{ m.stream_name }}</td><td>{{ m.player_a }} <span class="mut">({{ m.team_a }})</span></td>
+<td class="score">{{ m.score_a }} x {{ m.score_b }}</td><td>{{ m.player_b }} <span class="mut">({{ m.team_b }})</span></td></tr>{% endfor %}</table></div>
 {% endif %}
+
+<h2>Todos os confrontos ({{ total }})</h2>
+<div class="tw"><table>
+<tr><th>Player casa</th><th>Adversário</th><th class="c">Jogos</th><th class="c">V</th><th class="c">D</th><th class="c">E</th><th class="c">V %</th><th class="c">D %</th><th class="c">E %</th><th class="c">Média gols</th><th class="c">Média casa</th><th class="c">Média adv.</th></tr>
+{% for r in rows %}<tr>
+  <td><a href="/head-to-head?a={{ r.a|urlencode }}&b={{ r.b|urlencode }}">{{ r.a }}</a></td><td>{{ r.b }}</td>
+  <td class="c">{{ r.jogos }}</td><td class="c V">{{ r.v }}</td><td class="c D">{{ r.d }}</td><td class="c E">{{ r.e }}</td>
+  <td class="c">{{ '%.1f'|format(r.v_pct*100) }}%</td><td class="c">{{ '%.1f'|format(r.d_pct*100) }}%</td><td class="c">{{ '%.1f'|format(r.e_pct*100) }}%</td>
+  <td class="c">{{ r.media_total }}</td><td class="c">{{ r.media_gp }}</td><td class="c">{{ r.media_gc }}</td></tr>
+{% else %}<tr><td colspan="12" class="mut">Nenhum confronto encontrado.</td></tr>{% endfor %}</table></div>
+{{ pager(page, pages) }}
+
+<h2>⬇ Baixar todos os confrontos</h2>
+<p class="mut">Abas de resumo + uma aba por player da casa, até {{ page_size }} partidas por arquivo.</p>
+<p>{% for f in files %}<a class="btn" href="/download/excel/h2h?page={{ f.page }}">Pág {{ f.page }} · {{ f.first }} → {{ f.last }} ({{ f.n_players }} players, {{ f.n_matches }} partidas)</a> {% endfor %}</p>
 {% endblock %}

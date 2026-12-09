@@ -39,7 +39,7 @@ Os cron agendados do GitHub podem atrasar e sao desativados apos 60 dias sem ati
 
 ## Paginas
 
-`/` painel · `/matches` partidas (filtros por player e sala) · `/scheduled` ao vivo e agendadas · `/players` ranking
+`/` painel · `/matches` partidas (filtros por player e sala) · `/players` ranking
 · `/statistics?player=NOME` · `/head-to-head?a=&b=` · `/downloads` planilhas
 
 ## Planilhas (`/downloads`)

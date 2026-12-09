@@ -20,6 +20,9 @@ def derive(row):
     row["media_gp"] = round(gf / j, 2) if j else 0.0
     row["media_gc"] = round(ga / j, 2) if j else 0.0
     row["media_total"] = round((gf + ga) / j, 2) if j else 0.0
+    row["v_pct"] = v / j if j else 0.0
+    row["d_pct"] = (row.get("d") or 0) / j if j else 0.0
+    row["e_pct"] = e / j if j else 0.0
     return row
 
 

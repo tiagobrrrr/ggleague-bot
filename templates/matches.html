@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import match_rows, pager %}
+{% from "_macros.html" import match_rows, pager with context %}
 {% block title %}Partidas{% endblock %}
 {% block content %}
 <h1>Partidas finalizadas <span class="mut">({{ total }})</span></h1>
